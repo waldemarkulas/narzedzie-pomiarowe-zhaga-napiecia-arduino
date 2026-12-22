@@ -1,0 +1,44 @@
+partdown 2
+part "Lid" {
+  material "PETG"
+  color "#e8e6df"
+  made by print
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  param thick: length = 3 in 2.4..4 "Lid thickness"
+  param button_d: length = 12.2 in 7..16.5 "Start button hole"
+  param led_d: length = 5.1 in 3..8.2 "LED holes"
+
+  let ix = base.length - 2 * base.wall - 0.6
+  let iy = base.width - 2 * base.wall - 0.6
+  let bx = (base.length - 2 * base.wall) / 2 - 3.5
+  let by = (base.width - 2 * base.wall) / 2 - 3.5
+
+  // top plate
+  sketch plan on xy { outline = rect(base.length, base.width, corner: 5) }
+  plate = extrude(plan, thick)
+  // lip that centres the lid in the base, clear of the corner columns
+  sketch lip_plan on xy {
+    ring = rect(ix, iy, corner: 2.2) - rect(ix - 3, iy - 3, corner: 1.2)
+    outline = ring - repeat(circle(d: 9), at: mirrored([[bx, by]], across: both))
+  }
+  lip = extrude(lip_plan, 1.8, down: true)
+  // countersunk M3 screws
+  screws = hole(plate.end, at: mirrored([[bx, by]], across: both), d: 3.4, countersink_d: 6.4)
+  // start button and the two result lamps
+  button = hole(plate.end, at: [36, -10], d: button_d)
+  lamps = hole(plate.end, at: [[28, 12], [44, 12]], d: led_d)
+  // engraved labels
+  sketch words on plate.end {
+    title = text("ZHAGA TESTER", height: 6, font: bold, at: [-18, 6], align: center)
+    volts = text("16V  /  24V", height: 5, font: sans, at: [-18, -8], align: center)
+    ok = text("PASS", height: 3.5, font: bold, at: [28, 18], align: center)
+    bad = text("FAIL", height: 3.5, font: bold, at: [44, 18], align: center)
+    go = text("START", height: 3.5, font: bold, at: [36, -24], align: center)
+  }
+  engraving = cut(words, depth: 0.6)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  frame print_bed = place(plate.end, at: [0, 0])
+}

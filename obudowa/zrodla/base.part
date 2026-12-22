@@ -1,0 +1,51 @@
+partdown 2
+part "Base" {
+  material "PETG"
+  color "#3f6fa8"
+  made by print
+  or made by print(process: "SLS"), material "PA12"
+
+  param length: length = 111 in 105..140 "Box length"
+  param width: length = 71 in 68..90 "Box width"
+  param height: length = 30.5 in 28..45 "Base height"
+  param wall: length = 2.5 in 2..3.5 "Wall thickness"
+  param pcb_dx: length = 66 in 55..70 "Board holes, along"
+  param pcb_dy: length = 46 in 35..48 "Board holes, across"
+  param usb_y: length = 0 in -12..12 "USB position across"
+  param usb_z: length = 22.5 in 18..26 "USB height"
+  param gland_d: length = 12.5 in 8..16 "Cable gland hole"
+
+  let inner_x = length - 2 * wall
+  let inner_y = width - 2 * wall
+  // 70 x 50 board sits 1 mm from the USB wall
+  let pcb_x = -inner_x / 2 + 36
+  let bx = inner_x / 2 - 3.5
+  let by = inner_y / 2 - 3.5
+
+  // outer shell of the box
+  sketch plan on xy { outline = rect(length, width, corner: 5) }
+  body = extrude(plan, height)
+  // room for the electronics
+  sketch inside on body.top { outline = rect(inner_x, inner_y, corner: 2.5) }
+  cavity = cut(inside, depth: height - wall)
+  // corner columns that take the lid screws
+  sketch boss_plan on xy(wall - 0.5) { outline = repeat(circle(d: 8), at: mirrored([[bx, by]], across: both)) }
+  bosses = extrude(boss_plan, height - wall + 0.5)
+  // posts that hold the perfboard off the floor
+  sketch post_plan on xy(wall - 0.5) { outline = repeat(circle(d: 6.4), at: grid(center: [pcb_x, 0], count: [2, 2], step: [pcb_dx, pcb_dy])) }
+  posts = extrude(post_plan, 4.5)
+  // M2.5 self-tapping pilot holes for the board
+  sketch pilot_plan on xy(wall + 4) { outline = repeat(circle(d: 2.1), at: grid(center: [pcb_x, 0], count: [2, 2], step: [pcb_dx, pcb_dy])) }
+  pilots = cut(pilot_plan, depth: 5)
+  // M3 self-tapping pilot holes for the lid
+  lid_pilots = hole(bosses.end, at: mirrored([[bx, by]], across: both), d: 2.6, depth: 12)
+  // opening for the USB plug to the computer
+  sketch usb_plan on yz(-length / 2 + wall + 1) { outline = rect(13, 9, center: [usb_y, usb_z], corner: 1.5) }
+  usb = cut(usb_plan, depth: wall + 3)
+  // PG7 gland for the cable to the Zhaga connector
+  sketch gland_plan on yz(length / 2 + 1) { outline = circle(d: gland_d, center: [0, 15]) }
+  gland = cut(gland_plan, depth: wall + 3)
+
+  frame rim = place(origin: [0, 0, height], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.start, at: [0, 0])
+}
